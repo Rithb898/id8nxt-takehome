@@ -1,69 +1,333 @@
-import Image from "next/image";
+"use client";
+import { Activity, CalendarDays, Layers, TriangleAlert } from "lucide-react";
+import { useEffect, useState } from "react";
+import type { Report } from "@/lib/clean-usage";
+import { metrics, worsening } from "@/lib/metrics";
 
-export default function Home() {
-  return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+const labels = ["Error rate", "Highest p95", "Daily spend"];
+function format(value: number | null, i: number) {
+  if (value === null) return "—";
+  return [
+    `${value.toFixed(2)}%`,
+    `${Math.round(value).toLocaleString("en-US")} ms`,
+    `$${value.toFixed(2)}`,
+  ][i];
+}
+export default function Page() {
+  const [report, setReport] = useState<Report>();
+  const [failed, setFailed] = useState(false);
+  const [service, select] = useState("");
+  const [end, setEnd] = useState("");
+  const [range, setRange] = useState(30);
+  const [sort, setSort] = useState({ column: -1, direction: 1 });
+  const [metric, setMetric] = useState(0);
+  useEffect(() => {
+    fetch("/api/usage")
+      .then((res) => {
+        if (!res.ok) throw Error();
+        return res.json();
+      })
+      .then(setReport)
+      .catch(() => setFailed(true));
+  }, []);
+  if (!report)
+    return (
+      <main>
+        {failed
+          ? "Report unavailable. Reload to retry."
+          : "Loading service data…"}
       </main>
-    </div>
+    );
+  const services = [...new Set(report.rows.map((r) => r.service))];
+  const rows = report.rows.filter(
+    (r) => (!service || service === r.service) && (!end || r.date <= end),
   );
+  const days = [...new Set(rows.map((r) => r.date))].map((date) => {
+    const records = rows.filter((r) => r.date === date);
+    return { date, records, stats: metrics(records) };
+  });
+  const today = days[days.length - 1];
+  const previous = days.slice(-8, -1);
+  const history = days.slice(-range);
+  const peak = Math.max(
+    ...history.flatMap((d) => d.stats[metric].value ?? []),
+    0.01,
+  );
+  const table = today.records
+    .map((row) => ({
+      ...row,
+      rate: metrics([row])[0].value,
+      alert: worsening(rows.filter((r) => r.service === row.service)),
+    }))
+    .sort(
+      (a, b) =>
+        Number(b.alert) - Number(a.alert) || (b.rate ?? -1) - (a.rate ?? -1),
+    );
+  const worst = table.find((r) => r.alert);
+  if (sort.column >= 0) {
+    const key = (
+      [
+        "service",
+        "region",
+        "requests",
+        "errors",
+        "rate",
+        "p95_ms",
+        "cost_usd",
+      ] as const
+    )[sort.column];
+    table.sort((a, b) => {
+      const x = a[key],
+        y = b[key];
+      if (x === null || y === null)
+        return Number(x === null) - Number(y === null);
+      return sort.direction * (x < y ? -1 : x > y ? 1 : 0);
+    });
+  }
+  return (
+    <>
+      <header>
+        <div>
+          <Activity size={23} /> Relay <span>Operations</span>
+        </div>
+      </header>
+      <main>
+        <div className="toolbar">
+          <h1>Service overview</h1>
+          <label>
+            <Layers size={16} />
+            <select
+              aria-label="Service"
+              value={service}
+              onChange={(e) => select(e.target.value)}
+            >
+              <option value="">All services</option>
+              {services.map((s) => (
+                <option key={s}>{s}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <CalendarDays size={16} />
+            <select
+              aria-label="Report date"
+              value={today.date}
+              onChange={(e) => setEnd(e.target.value)}
+            >
+              {daysFor(report).map((date) => (
+                <option key={date} value={date}>
+                  {new Date(date).toLocaleDateString("en-US", {
+                    dateStyle: "medium",
+                    timeZone: "UTC",
+                  })}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        {worst && (
+          <aside>
+            <TriangleAlert size={18} />
+            <div>
+              <strong>{worst.service} is deteriorating</strong> · Error rate
+              reached {format(worst.rate, 0)} with p95 at{" "}
+              {format(worst.p95_ms, 1)}.
+            </div>
+            {!service && (
+              <button type="button" onClick={() => select(worst.service)}>
+                Inspect →
+              </button>
+            )}
+          </aside>
+        )}
+        <div className="cards">
+          {today.stats.map(({ value, count }, i) => {
+            const baseline = previous.flatMap((d) =>
+              d.stats[i].count === d.records.length
+                ? (d.stats[i].value ?? [])
+                : [],
+            );
+            const avg = baseline.reduce((a, b) => a + b, 0) / 7;
+            return (
+              <button
+                type="button"
+                key={labels[i]}
+                aria-pressed={metric === i}
+                onClick={() => setMetric(i)}
+              >
+                {labels[i]}{" "}
+                {i === 1 && value !== null && (
+                  <small>
+                    {" "}
+                    · {table.find((r) => r.p95_ms === value)?.service}
+                  </small>
+                )}
+                <b>{format(value, i)}</b>
+                {count !== table.length ? (
+                  <small>
+                    Partial · {count}/{table.length} services
+                  </small>
+                ) : baseline.length === 7 && value !== null && avg > 0 ? (
+                  <small>
+                    <strong>
+                      {value >= avg ? "+" : ""}
+                      {((value / avg - 1) * 100).toFixed(1)}%
+                    </strong>{" "}
+                    vs prior 7-day avg
+                  </small>
+                ) : (
+                  <small>Comparison unavailable</small>
+                )}
+              </button>
+            );
+          })}
+        </div>
+        <section>
+          <div className="toolbar">
+            <h2>{labels[metric]} trend</h2>
+            {[7, 14, 30].map((n) => (
+              <button
+                key={n}
+                type="button"
+                aria-pressed={range === n}
+                onClick={() => setRange(n)}
+              >
+                {n}D
+              </button>
+            ))}
+          </div>
+          <div className="plot">
+            <div className="axis">
+              {[peak, peak / 2, 0].map((v) => (
+                <span key={v}>{format(v, metric)}</span>
+              ))}
+            </div>
+            {history.map(({ date, stats, records }, index) => {
+              const { value, count } = stats[metric];
+              const description =
+                date +
+                " · " +
+                format(value, metric) +
+                " · " +
+                count +
+                "/" +
+                records.length +
+                " services";
+              return (
+                <button
+                  type="button"
+                  key={date}
+                  title={description}
+                  aria-label={description}
+                  onClick={() => setEnd(date)}
+                >
+                  {value === null ? (
+                    "—"
+                  ) : (
+                    <i
+                      className={count < records.length ? "partial" : ""}
+                      style={{ height: `${(value / peak) * 100}%` }}
+                    />
+                  )}
+                  <span>
+                    {index % Math.ceil(history.length / 6) === 0
+                      ? date.slice(8)
+                      : ""}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <small>
+            October 2026 · Select a day to inspect it. Stripes indicate partial
+            coverage.
+          </small>
+        </section>
+        <section>
+          <h2>
+            Services <small> · {table.length}</small>
+          </h2>
+          <div className="scroll">
+            <table>
+              <thead>
+                <tr>
+                  {[
+                    "Service",
+                    "Region",
+                    "Requests",
+                    "Errors",
+                    "Error rate",
+                    "p95 latency",
+                    "Spend",
+                  ].map((s, column) => (
+                    <th
+                      key={s}
+                      aria-sort={
+                        column === sort.column
+                          ? sort.direction === 1
+                            ? "ascending"
+                            : "descending"
+                          : "none"
+                      }
+                    >
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSort({
+                            column,
+                            direction:
+                              column === sort.column
+                                ? -sort.direction
+                                : column < 2
+                                  ? 1
+                                  : -1,
+                          })
+                        }
+                      >
+                        {s}{" "}
+                        {column === sort.column
+                          ? sort.direction === 1
+                            ? "↑"
+                            : "↓"
+                          : "↕"}
+                      </button>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {table.map((r) => (
+                  <tr key={r.service}>
+                    <td>
+                      <button type="button" onClick={() => select(r.service)}>
+                        {r.service}
+                      </button>
+                      {r.alert && <em>Rising</em>}
+                    </td>
+                    <td>{r.region}</td>
+                    <td>{r.requests?.toLocaleString("en-US") ?? "—"}</td>
+                    <td>{r.errors?.toLocaleString("en-US") ?? "—"}</td>
+                    <td>{format(r.rate, 0)}</td>
+                    <td>{format(r.p95_ms, 1)}</td>
+                    <td>{format(r.cost_usd, 2)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <details>
+          <summary>
+            Data quality · {report.issues.length} issues across the full dataset
+          </summary>
+          {report.issues.map((issue) => (
+            <p key={issue}>{issue}</p>
+          ))}
+        </details>
+      </main>
+    </>
+  );
+}
+function daysFor(report: Report) {
+  return [...new Set(report.rows.map((r) => r.date))].reverse();
 }

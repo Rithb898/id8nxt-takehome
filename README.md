@@ -1,36 +1,17 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Relay — service overview
 
-## Getting Started
+Run `bun install && bun run dev` and open http://localhost:3000.
+Run `bun test` and `bunx biome check .` for checks.
 
-First, run the development server:
+The report opens on October 30, 2026, the latest observation. Select a service or report date, then choose a metric to chart the last 7, 14 or 30 days. The cards compare that day with the mean of the preceding seven complete daily readings. Error rate uses total errors divided by total requests for matched pairs. Highest p95 is the largest reported service p95. Spend sums reported USD costs.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+A rising service has ten valid daily error rates. Its last three days average at least 1.5 times the prior seven-day average and at least 0.5 percentage points higher. This heuristic flags search. Its sustained latency and error increases are retained.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Data quality
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+GET /api/usage reads the original server-side JSON and returns rows and issues. The pure cleaner in lib/clean-usage.ts turns 241 inputs into 239 observed service-days plus one gap across eight services and 30 dates.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Drop the identical payments-api duplicate on Oct 12.
+- Normalize service casing. On Oct 19 keep the lowercase payments-api record and exclude conflicting Payments-API. Its traffic resembles web-gateway, but attribution is uncertain. Leave web-gateway missing.
+- Keep missing p95 for media-resize on Oct 5 and auth-api on Oct 15. Treat search's negative Oct 9 cost as unknown because no credit convention is documented. Preserve other fields.
+- Nulls display as dashes. Partial metrics show coverage and striped bars. Incomplete comparisons are withheld.
