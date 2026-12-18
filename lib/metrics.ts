@@ -16,12 +16,22 @@ export function metrics(rows: Row[]) {
   }));
 }
 export function worsening(rows: Row[]) {
-  if (rows.length < 10) return false;
+  if (rows.length < 10) return null;
   const rates = rows.slice(-10).map((row) => metrics([row])[0].value);
   const valid = rates.filter((v) => v !== null);
-  if (valid.length !== 10) return false;
+  if (valid.length !== 10) return null;
   const average = (values: number[]) =>
     values.reduce((a, b) => a + b) / values.length;
   const prior = average(valid.slice(0, 7));
-  return average(valid.slice(7)) >= Math.max(prior * 1.5, prior + 0.5);
+  const recent = average(valid.slice(7));
+  return recent >= Math.max(prior * 1.5, prior + 0.5)
+    ? { prior, recent }
+    : null;
+}
+
+export function errorShare(day: Row[], service: string) {
+  if (day.some((row) => row.errors === null)) return null;
+  const total = day.reduce((sum, row) => sum + Number(row.errors), 0);
+  const errors = day.find((row) => row.service === service)?.errors;
+  return total && errors != null ? Math.round((100 * errors) / total) : null;
 }

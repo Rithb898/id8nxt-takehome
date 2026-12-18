@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import source from "../data/service-usage.json";
 import { cleanUsage } from "./clean-usage";
-import { metrics, worsening } from "./metrics";
+import { errorShare, metrics, worsening } from "./metrics";
 
 const { rows, issues } = cleanUsage(source);
 test("deduplicates and preserves canonical payments regardless of order", () => {
@@ -38,5 +38,20 @@ test("daily totals use weighted rates and mark partial coverage", () => {
   assert.equal(
     metrics(rows.filter((r) => r.date === "2026-10-09"))[2].count,
     7,
+  );
+});
+test("search alert compares daily averages and attributes errors across services", () => {
+  const search = rows.filter((r) => r.service === "search");
+  const trend = worsening(search);
+  assert.equal(trend?.prior.toFixed(2), "1.73");
+  assert.equal(trend?.recent.toFixed(2), "3.10");
+  assert.equal(worsening(search.slice(-9)), null);
+  assert.equal(errorShare(rows.slice(-8), "search"), 77);
+  assert.equal(
+    errorShare(
+      rows.filter((r) => r.date === "2026-10-19"),
+      "search",
+    ),
+    null,
   );
 });

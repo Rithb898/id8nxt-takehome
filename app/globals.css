@@ -278,10 +278,11 @@
   }
 }
 body {
-  background: #f6f8fa;
+  background: #f6f8f9;
+  --snap: cubic-bezier(0.23, 1, 0.32, 1);
   color: #182332;
   font:
-    14px Arial,
+    14px / 1.4 system-ui,
     sans-serif;
   font-variant-numeric: tabular-nums;
 }
@@ -324,7 +325,7 @@ header span {
   border-left: 1px solid #ddd;
   padding-left: 14px;
   font:
-    14px Arial,
+    14px / 1.4 system-ui,
     sans-serif;
   color: #586579;
   letter-spacing: 0;
@@ -357,12 +358,17 @@ aside {
   background: #fff4e7;
   border: 1px solid #f4d5af;
   color: #924312;
-  padding: 14px 18px;
+  padding: 10px 14px;
   border-radius: 10px;
 }
 aside button {
   margin-left: auto;
-  font-weight: bold;
+  background: #fffdf9;
+  border: 1px solid #edd2ad;
+  box-shadow: 0 1px 2px #81381210;
+  border-radius: 7px;
+  padding: 6px 10px;
+  font-weight: 600;
 }
 .cards {
   display: grid;
@@ -376,18 +382,25 @@ details {
 }
 .cards button,
 section {
-  padding: 22px;
+  padding: 18px 20px;
+  box-shadow:
+    0 2px 4px #142c3b05,
+    0 1px 1px #142c3b04;
   text-align: left;
 }
 .cards button[aria-pressed="true"] {
   border-color: #08867d;
-  box-shadow: 0 0 0 1px #08867d;
+  background: linear-gradient(120deg, #f1fbf8, white);
+  box-shadow:
+    inset 0 0 0 1px #08867d,
+    0 2px 6px #00796b0c;
 }
 b {
   display: block;
   font-size: 32px;
   letter-spacing: -1px;
-  margin: 10px 0;
+  margin: 6px 0 9px;
+  line-height: 1.2;
 }
 small,
 details {
@@ -401,7 +414,8 @@ details {
   font-size: 12px;
 }
 .toolbar button[aria-pressed="true"] {
-  background: #dcf4ef;
+  background: white;
+  box-shadow: 0 1px 3px #19253026;
   color: #006b62;
 }
 .plot,
@@ -410,9 +424,9 @@ details {
   display: flex;
 }
 .plot {
-  height: 145px;
+  height: 158px;
   margin: 26px 0 36px;
-  gap: 1%;
+  gap: 0;
   color: #627187;
   font-size: 12px;
   background: linear-gradient(#edf0f4 1px, transparent 1px) 0 0 / 100% 50%;
@@ -434,22 +448,21 @@ details {
 .plot span {
   white-space: nowrap;
 }
-.plot button span {
+.plot button .tick {
   position: absolute;
   bottom: -22px;
 }
 i {
-  width: 100%;
+  width: 74%;
   max-width: 60px;
-  background: #68bcb0;
+  background: #5eb6aa;
   border-radius: 4px 4px 0 0;
   min-height: 2px;
 }
 .partial {
   background: repeating-linear-gradient(45deg, #68bcb0 0 4px, #bce2dc 4px 7px);
 }
-.plot button:last-child i,
-.plot button:hover i {
+.plot button:last-child i {
   background-color: #00756c;
 }
 .scroll {
@@ -479,7 +492,7 @@ td button {
 }
 em {
   font:
-    12px Arial,
+    12px system-ui,
     sans-serif;
   color: #a4460e;
   background: #fff1de;
@@ -487,16 +500,13 @@ em {
   border-radius: 6px;
   margin-left: 8px;
 }
-button:hover,
-summary:hover {
-  text-decoration: underline;
-}
+
 details p {
   margin: 10px;
 }
 @media (max-width: 700px) {
   .cards {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 8px;
   }
   .cards button,
@@ -514,7 +524,7 @@ details p {
     gap: 5px;
   }
   .plot {
-    gap: 2px;
+    gap: 0;
   }
   .filter-trigger {
     font-size: 12px;
@@ -563,19 +573,16 @@ td .spark {
   background: #edf1f7;
 }
 output {
-  color: #006c63;
+  color: #57677c;
   font-size: 13px;
-  font-weight: 600;
 }
-.plot button:is(:hover, :focus-visible) {
+.plot button:focus-visible {
   background: #e7f6f4;
 }
 .plot button:focus-visible i {
   background-color: #00756c;
 }
-tbody tr:hover {
-  background: #f1f8f7;
-}
+
 @media (max-width: 750px) {
   output {
     order: 3;
@@ -593,14 +600,13 @@ button svg:not(.spark) {
   min-width: 158px;
   box-shadow: 0 1px 2px #17263809;
 }
-.filter-trigger:hover,
 .filter-trigger[data-popup-open],
 .filter-trigger:focus-visible {
   border-color: #078478;
   text-decoration: none;
-  outline: 2px solid #0784781a;
+  outline: 2px solid #07847855;
 }
-.filter-trigger[data-popup-open] span:last-child svg {
+.filter-trigger[data-popup-open] > svg:last-child {
   transform: rotate(180deg);
 }
 .filter-position {
@@ -633,10 +639,8 @@ button svg:not(.spark) {
   background: #e8f7f4;
   font-weight: 600;
 }
-.filter-option:hover,
 .filter-option:focus-visible {
   background: #edf1f6;
-  outline: none;
 }
 @media (max-width: 480px) {
   .filter-trigger {
@@ -677,5 +681,285 @@ button svg:not(.spark) {
 @media (max-width: 370px) {
   .filter-trigger {
     flex-basis: 100%;
+  }
+}
+header svg {
+  background: #00776c;
+  color: white;
+  border-radius: 9px;
+  width: 32px;
+  height: 32px;
+  padding: 6px;
+}
+header time {
+  margin-left: auto;
+  font-size: 13px;
+  letter-spacing: 0;
+  font-weight: 500;
+  color: #506174;
+}
+aside > div {
+  flex: 1;
+  min-width: 170px;
+}
+.cards button {
+  font-weight: 550;
+}
+.cards button > svg {
+  color: #567084;
+  margin-right: 3px;
+}
+.cards button[aria-pressed="true"] > svg,
+output strong {
+  color: #006e63;
+}
+.periods {
+  display: flex;
+  padding: 3px;
+  background: #eef1f4;
+  border-radius: 9px;
+  color: #516074;
+  font-weight: 600;
+}
+output strong {
+  margin: 0 8px;
+}
+.legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  float: right;
+}
+.legend span {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+.count {
+  background: #eef2f5;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-weight: 600;
+  vertical-align: middle;
+}
+.filter-menu {
+  transform-origin: var(--transform-origin);
+}
+.filter-option[aria-pressed="true"]::after {
+  content: "✓";
+}
+:where(button, summary, input):focus-visible {
+  outline: 2px solid #00776c;
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .filter-trigger:hover,
+  .cards button:hover {
+    border-color: #078478;
+  }
+  aside button:hover {
+    background: white;
+    border-color: #cb894d;
+  }
+  .filter-option:hover,
+  .periods button:hover {
+    background: #f7fafb;
+    color: #006e63;
+  }
+  .plot button:hover,
+  tbody tr:hover {
+    background: #ecf8f6;
+  }
+  .plot button:hover i {
+    background-color: #00756c;
+  }
+  :is(th, td) button:hover,
+  summary:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  button:not(.plot button):hover:not(:focus-visible) {
+    transition: transform 140ms var(--snap);
+  }
+  button:not(.plot button):active:not(:focus-visible) {
+    transform: scale(0.97);
+  }
+  .cards button:active:not(:focus-visible) {
+    transform: scale(0.99);
+  }
+  .filter-menu:not(:has(:focus-visible)) {
+    transition:
+      opacity 120ms ease,
+      transform 160ms var(--snap);
+  }
+  .filter-menu:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  .filter-menu[data-ending-style] {
+    transition-duration: 90ms;
+  }
+}
+@media (max-width: 700px) {
+  header span {
+    display: none;
+  }
+  main {
+    padding-top: 16px;
+  }
+  h1 {
+    font-size: 24px;
+    margin-bottom: 6px;
+  }
+  aside {
+    gap: 8px;
+    align-items: flex-start;
+    font-size: 13px;
+    margin-top: 12px;
+  }
+  aside button {
+    margin-left: 26px;
+  }
+  aside > div {
+    flex-basis: calc(100% - 30px);
+  }
+  .cards,
+  section {
+    margin-top: 12px;
+  }
+  .cards button {
+    position: relative;
+    padding: 12px 14px;
+    font-size: 13px;
+  }
+  .reading .spark {
+    position: absolute;
+    right: 14px;
+    top: 40%;
+    width: 28%;
+    max-width: 130px;
+  }
+  .cards small {
+    font-size: 12px;
+  }
+  .legend {
+    float: none;
+    display: flex;
+    margin-top: 6px;
+  }
+  .periods button[aria-pressed] {
+    padding: 7px 8px;
+  }
+  .filter-menu input {
+    font-size: 16px;
+  }
+  .filter-trigger {
+    min-height: 42px;
+  }
+}
+aside p {
+  margin-top: 3px;
+  max-width: 78ch;
+  font-size: 13px;
+  line-height: 1.55;
+}
+aside button {
+  white-space: nowrap;
+}
+.chart-tip {
+  position: absolute;
+  left: 50%;
+  z-index: 2;
+  pointer-events: none;
+  padding: 8px 12px;
+  background: #142f32;
+  color: white;
+  box-shadow: 0 3px 12px #0f293324;
+  border-radius: 8px;
+  text-align: left;
+  line-height: 1.5;
+}
+.chart-tip small {
+  display: block;
+  font-size: 12px;
+  color: #c2e5df;
+}
+.mobile-sort,
+.cell-label {
+  display: none;
+}
+@media (max-width: 900px) {
+  .mobile-sort {
+    display: block;
+    border: 1px solid #dfe4ea;
+    border-radius: 7px;
+    padding: 7px;
+    font-size: 13px;
+    background: white;
+  }
+  .scroll {
+    overflow: visible;
+  }
+  .scroll table,
+  .scroll tbody {
+    display: block;
+  }
+  .scroll thead {
+    display: none;
+  }
+  .scroll tbody {
+    display: grid;
+    gap: 10px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 325px), 1fr));
+  }
+  .scroll tr {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 12px 4px;
+    border: 1px solid #dfe4ea;
+    border-radius: 10px;
+    padding: 12px;
+  }
+  .scroll td {
+    border: 0;
+    padding: 0;
+    grid-column: span 2;
+    text-align: left;
+    font-size: 13px;
+    font-weight: 550;
+  }
+  .scroll td:nth-child(-n + 4) {
+    grid-column: span 3;
+  }
+  .scroll td:first-child {
+    grid-column: 1 / -1;
+    font-size: 15px;
+  }
+  .scroll td:nth-child(2) {
+    grid-column: 1 / -1;
+    color: #57677c;
+    margin-top: -10px;
+    font-size: 12px;
+    font-weight: 400;
+  }
+  .scroll td:last-child {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-top: 1px solid #e5e9ed;
+    padding-top: 9px;
+  }
+  .cell-label {
+    display: block;
+    color: #57677c;
+    font-size: 12px;
+    font-weight: 400;
+    margin-bottom: 2px;
+  }
+  .scroll .rising {
+    border-color: #efd5ae;
   }
 }

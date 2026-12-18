@@ -12,10 +12,19 @@ import {
 import { PikaIcon } from "@pikaicons/react";
 import { useEffect, useState } from "react";
 import type { Report } from "@/lib/clean-usage";
-import { metrics, worsening } from "@/lib/metrics";
+import { errorShare, metrics, worsening } from "@/lib/metrics";
 import { DatePicker, ServicePicker } from "./dropdown";
 import { Sparkline } from "./sparkline";
 
+const columns = [
+  "Service",
+  "Region",
+  "Requests",
+  "Errors",
+  "Error rate",
+  "p95 latency",
+  "Spend",
+];
 const labels = ["Error rate", "Highest p95", "Daily spend"];
 function format(value: number | null, i: number) {
   if (value === null) return "—";
@@ -33,6 +42,7 @@ export default function Page() {
   const [range, setRange] = useState<number | string>(30);
   const [sort, setSort] = useState({ column: -1, direction: 1 });
   const [hover, setHover] = useState<string>();
+  const [focusedDate, setFocusedDate] = useState<string>();
   const [metric, setMetric] = useState(0);
   useEffect(() => {
     fetch("/api/usage")
@@ -65,8 +75,11 @@ export default function Page() {
     typeof range === "number"
       ? days.slice(-range)
       : days.filter((day) => day.date >= range);
-  const active = history.findIndex((day) => day.date === hover);
+  const active = history.findIndex(
+    (day) => day.date === (hover ?? focusedDate),
+  );
   const preview = history[active];
+  const reading = preview ?? today;
   const peak = Math.max(
     ...history.flatMap((d) => d.stats[metric].value ?? []),
     0.01,
@@ -82,6 +95,12 @@ export default function Page() {
         Number(b.alert) - Number(a.alert) || (b.rate ?? -1) - (a.rate ?? -1),
     );
   const worst = table.find((r) => r.alert);
+  const share = worst
+    ? errorShare(
+        report.rows.filter((row) => row.date === today.date),
+        worst.service,
+      )
+    : null;
   if (sort.column >= 0) {
     const key = (
       [
@@ -107,6 +126,13 @@ export default function Page() {
       <header>
         <div>
           <PikaIcon icon={ServerIcon} size={23} /> Relay <span>Operations</span>
+          <time dateTime={today.date}>
+            Report ·{" "}
+            {new Date(today.date).toLocaleDateString("en-US", {
+              dateStyle: "medium",
+              timeZone: "UTC",
+            })}
+          </time>
         </div>
       </header>
       <main>
@@ -128,17 +154,28 @@ export default function Page() {
             }}
           />
         </div>
-        {worst && (
+        {worst?.alert && (
           <aside>
             <PikaIcon icon={AlertTriangleIcon} size={18} />
             <div>
-              <strong>{worst.service} is deteriorating</strong> · Error rate
-              reached {format(worst.rate, 0)} with p95 at{" "}
-              {format(worst.p95_ms, 1)}.
+              <strong>{worst.service} needs attention</strong>
+              <p>
+                Average error rate rose from {format(worst.alert.prior, 0)} over
+                the prior 7 days to {format(worst.alert.recent, 0)} over the
+                last 3 days.
+                {share !== null && (
+                  <>
+                    {" "}
+                    On Oct {today.date.slice(8)}, {worst.service} accounted for{" "}
+                    <strong>{share}% of all errors</strong>.
+                  </>
+                )}
+              </p>
             </div>
             {!service && (
               <button type="button" onClick={() => select(worst.service)}>
-                Inspect <PikaIcon icon={ArrowRightIcon} size={16} />
+                Investigate {worst.service}{" "}
+                <PikaIcon icon={ArrowRightIcon} size={16} />
               </button>
             )}
           </aside>
@@ -207,19 +244,22 @@ export default function Page() {
           <div className="toolbar">
             <h2>{labels[metric]} trend</h2>
             <output>
-              {preview &&
-                `Oct ${preview.date.slice(8)} · ${format(preview.stats[metric].value, metric)} · ${preview.stats[metric].count}/${preview.records.length} services`}
+              Oct {reading.date.slice(8)}{" "}
+              <strong>{format(reading.stats[metric].value, metric)}</strong>{" "}
+              {reading.stats[metric].count}/{reading.records.length} services
             </output>
-            {[7, 14, 30].map((n) => (
-              <button
-                key={n}
-                type="button"
-                aria-pressed={range === n}
-                onClick={() => setRange(n)}
-              >
-                {n}D
-              </button>
-            ))}
+            <div className="periods">
+              {[7, 14, 30].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  aria-pressed={range === n}
+                  onClick={() => setRange(n)}
+                >
+                  {n}D
+                </button>
+              ))}
+            </div>
           </div>
           <div className="plot">
             <div className="axis">
@@ -244,8 +284,11 @@ export default function Page() {
                   key={date}
                   onMouseEnter={() => setHover(date)}
                   onMouseLeave={() => setHover(undefined)}
-                  onFocus={() => setHover(date)}
-                  onBlur={() => setHover(undefined)}
+                  onFocus={() => {
+                    setHover(undefined);
+                    setFocusedDate(date);
+                  }}
+                  onBlur={() => setFocusedDate(undefined)}
                   aria-label={description}
                   onClick={() => setEnd(date)}
                 >
@@ -257,7 +300,23 @@ export default function Page() {
                       style={{ height: `${(value / peak) * 100}%` }}
                     />
                   )}
-                  <span>
+                  {index === active && (
+                    <span
+                      className="chart-tip"
+                      aria-hidden="true"
+                      style={{
+                        transform: `translateX(-${(100 * (index + 0.5)) / history.length}%)`,
+                        bottom: `clamp(12px, ${(100 * (value ?? 0)) / peak}% + 8px, 78%)`,
+                      }}
+                    >
+                      Oct {date.slice(8)} ·{" "}
+                      <strong>{format(value, metric)}</strong>
+                      <small>
+                        {count}/{records.length} services
+                      </small>
+                    </span>
+                  )}
+                  <span className="tick">
                     {index % Math.ceil(history.length / 6) === 0
                       ? date.slice(8)
                       : ""}
@@ -267,27 +326,47 @@ export default function Page() {
             })}
           </div>
           <small>
-            October 2026 · Select a day to inspect it. Stripes indicate partial
-            coverage.
+            Select a bar to change the report date.{" "}
+            <span className="legend">
+              <span className="partial" />
+              Partial coverage
+            </span>
           </small>
         </section>
         <section>
-          <h2>
-            Services <small> · {table.length}</small>
-          </h2>
+          <div className="toolbar">
+            <h2>
+              Services <small className="count">{table.length}</small>
+            </h2>
+            <select
+              className="mobile-sort"
+              aria-label="Sort services"
+              value={sort.column < 0 ? "" : `${sort.column},${sort.direction}`}
+              onChange={(event) => {
+                const [column, direction] = event.target.value
+                  .split(",")
+                  .map(Number);
+                setSort(
+                  event.target.value
+                    ? { column, direction }
+                    : { column: -1, direction: 1 },
+                );
+              }}
+            >
+              <option value="">Priority</option>
+              {columns.map((name, index) => (
+                <optgroup key={name} label={name}>
+                  <option value={`${index},1`}>{name} ↑</option>
+                  <option value={`${index},-1`}>{name} ↓</option>
+                </optgroup>
+              ))}
+            </select>
+          </div>
           <div className="scroll">
             <table>
               <thead>
                 <tr>
-                  {[
-                    "Service",
-                    "Region",
-                    "Requests",
-                    "Errors",
-                    "Error rate",
-                    "p95 latency",
-                    "Spend",
-                  ].map((s, column) => (
+                  {columns.map((s, column) => (
                     <th
                       key={s}
                       aria-sort={
@@ -342,12 +421,31 @@ export default function Page() {
                       {r.alert && <em>Rising</em>}
                     </td>
                     <td>{r.region}</td>
-                    <td>{r.requests?.toLocaleString("en-US") ?? "—"}</td>
-                    <td>{r.errors?.toLocaleString("en-US") ?? "—"}</td>
-                    <td>{format(r.rate, 0)}</td>
-                    <td>{format(r.p95_ms, 1)}</td>
-                    <td>{format(r.cost_usd, 2)}</td>
                     <td>
+                      <span className="cell-label">{columns[2]}</span>
+                      {r.requests?.toLocaleString("en-US") ?? "—"}
+                    </td>
+                    <td>
+                      <span className="cell-label">{columns[3]}</span>
+                      {r.errors?.toLocaleString("en-US") ?? "—"}
+                    </td>
+                    <td>
+                      <span className="cell-label">{columns[4]}</span>
+                      {format(r.rate, 0)}
+                    </td>
+                    <td>
+                      <span className="cell-label">{columns[5]}</span>
+                      {format(r.p95_ms, 1)}
+                    </td>
+                    <td>
+                      <span className="cell-label">{columns[6]}</span>
+                      {format(r.cost_usd, 2)}
+                    </td>
+                    <td>
+                      <span className="cell-label">
+                        {["Error rate", "p95", "Spend"][metric]} ·{" "}
+                        {history.length}d
+                      </span>
                       <Sparkline
                         active={preview ? active : undefined}
                         values={rows
