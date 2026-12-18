@@ -15,6 +15,7 @@ import { PikaIcon } from "@pikaicons/react";
 import { useEffect, useState } from "react";
 import type { Report } from "@/lib/clean-usage";
 import { metrics, worsening } from "@/lib/metrics";
+import { Dropdown } from "./dropdown";
 import { Sparkline } from "./sparkline";
 
 const labels = ["Error rate", "Highest p95", "Daily spend"];
@@ -110,36 +111,31 @@ export default function Page() {
       <main>
         <div className="toolbar">
           <h1>Service overview</h1>
-          <label>
+          <Dropdown
+            label="Service"
+            value={service}
+            onChange={select}
+            items={["", ...services].map((value) => ({
+              value,
+              label: value || "All services",
+            }))}
+          >
             <PikaIcon icon={LayerThreeIcon} size={16} />
-            <select
-              aria-label="Service"
-              value={service}
-              onChange={(e) => select(e.target.value)}
-            >
-              <option value="">All services</option>
-              {services.map((s) => (
-                <option key={s}>{s}</option>
-              ))}
-            </select>
-          </label>
-          <label>
+          </Dropdown>
+          <Dropdown
+            label="Report date"
+            value={today.date}
+            onChange={setEnd}
+            items={daysFor(report).map((value) => ({
+              value,
+              label: new Date(value).toLocaleDateString("en-US", {
+                dateStyle: "medium",
+                timeZone: "UTC",
+              }),
+            }))}
+          >
             <PikaIcon icon={CalendarIcon} size={16} />
-            <select
-              aria-label="Report date"
-              value={today.date}
-              onChange={(e) => setEnd(e.target.value)}
-            >
-              {daysFor(report).map((date) => (
-                <option key={date} value={date}>
-                  {new Date(date).toLocaleDateString("en-US", {
-                    dateStyle: "medium",
-                    timeZone: "UTC",
-                  })}
-                </option>
-              ))}
-            </select>
-          </label>
+          </Dropdown>
         </div>
         {worst && (
           <aside>

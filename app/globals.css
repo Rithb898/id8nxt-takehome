@@ -288,7 +288,7 @@ body {
 header,
 section,
 .cards button,
-label {
+.filter-trigger {
   background: white;
   border: 1px solid #dfe4ea;
   border-radius: 12px;
@@ -303,7 +303,7 @@ main {
 }
 header div,
 .toolbar,
-label,
+.filter-trigger,
 aside {
   display: flex;
   align-items: center;
@@ -343,12 +343,11 @@ h1 {
   font-size: 28px;
   letter-spacing: -1px;
 }
-label {
+.filter-trigger {
   padding: 10px;
   border-radius: 8px;
   gap: 6px;
 }
-select,
 button,
 summary {
   cursor: pointer;
@@ -396,7 +395,7 @@ details {
   font-size: 13px;
   font-weight: 400;
 }
-.toolbar button {
+.toolbar button[aria-pressed] {
   padding: 6px 10px;
   border-radius: 6px;
   font-size: 12px;
@@ -517,7 +516,7 @@ details p {
   .plot {
     gap: 2px;
   }
-  label {
+  .filter-trigger {
     font-size: 12px;
   }
 }
@@ -587,4 +586,63 @@ tbody tr:hover {
 button svg:not(.spark) {
   display: inline-block;
   vertical-align: middle;
+}
+.filter-trigger {
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  min-width: 158px;
+  box-shadow: 0 1px 2px #17263809;
+}
+.filter-trigger:hover,
+.filter-trigger[data-popup-open],
+.filter-trigger:focus-visible {
+  border-color: #078478;
+  text-decoration: none;
+  outline: 2px solid #0784781a;
+}
+.filter-trigger[data-popup-open] span:last-child svg {
+  transform: rotate(180deg);
+}
+.filter-position {
+  z-index: 20;
+}
+.filter-menu {
+  width: max(190px, var(--anchor-width));
+  max-height: min(320px, var(--available-height));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 5px;
+  background: white;
+  border: 1px solid #dfe4ea;
+  border-radius: 12px;
+  box-shadow:
+    0 10px 30px #1823321a,
+    0 2px 6px #1823320d;
+}
+.filter-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  border-radius: 7px;
+  padding: 10px;
+  user-select: none;
+}
+.filter-option[data-selected] {
+  color: #006b62;
+  background: #e8f7f4;
+  font-weight: 600;
+}
+.filter-option[data-highlighted] {
+  background: #edf1f6;
+  outline: none;
+}
+@media (max-width: 480px) {
+  .filter-trigger {
+    min-width: 0;
+    flex: 1;
+    padding: 9px 6px;
+    gap: 3px;
+    white-space: nowrap;
+  }
 }
