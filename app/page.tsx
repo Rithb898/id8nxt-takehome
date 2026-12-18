@@ -1,5 +1,17 @@
 "use client";
-import { Activity, CalendarDays, Layers, TriangleAlert } from "lucide-react";
+import {
+  AlertCircleIcon,
+  AlertTriangleIcon,
+  ArrowDownIcon,
+  ArrowRightIcon,
+  ArrowUpIcon,
+  CalendarIcon,
+  ClockIcon,
+  CurrencySignDollarIcon,
+  LayerThreeIcon,
+  ServerIcon,
+} from "@pikaicons/core-free";
+import { PikaIcon } from "@pikaicons/react";
 import { useEffect, useState } from "react";
 import type { Report } from "@/lib/clean-usage";
 import { metrics, worsening } from "@/lib/metrics";
@@ -92,14 +104,14 @@ export default function Page() {
     <>
       <header>
         <div>
-          <Activity size={23} /> Relay <span>Operations</span>
+          <PikaIcon icon={ServerIcon} size={23} /> Relay <span>Operations</span>
         </div>
       </header>
       <main>
         <div className="toolbar">
           <h1>Service overview</h1>
           <label>
-            <Layers size={16} />
+            <PikaIcon icon={LayerThreeIcon} size={16} />
             <select
               aria-label="Service"
               value={service}
@@ -112,7 +124,7 @@ export default function Page() {
             </select>
           </label>
           <label>
-            <CalendarDays size={16} />
+            <PikaIcon icon={CalendarIcon} size={16} />
             <select
               aria-label="Report date"
               value={today.date}
@@ -131,7 +143,7 @@ export default function Page() {
         </div>
         {worst && (
           <aside>
-            <TriangleAlert size={18} />
+            <PikaIcon icon={AlertTriangleIcon} size={18} />
             <div>
               <strong>{worst.service} is deteriorating</strong> · Error rate
               reached {format(worst.rate, 0)} with p95 at{" "}
@@ -139,7 +151,7 @@ export default function Page() {
             </div>
             {!service && (
               <button type="button" onClick={() => select(worst.service)}>
-                Inspect →
+                Inspect <PikaIcon icon={ArrowRightIcon} size={16} />
               </button>
             )}
           </aside>
@@ -159,6 +171,10 @@ export default function Page() {
                 aria-pressed={metric === i}
                 onClick={() => setMetric(i)}
               >
+                <PikaIcon
+                  icon={[AlertCircleIcon, ClockIcon, CurrencySignDollarIcon][i]}
+                  size={17}
+                />{" "}
                 {labels[i]}{" "}
                 {i === 1 && value !== null && (
                   <small>
@@ -310,11 +326,14 @@ export default function Page() {
                         }
                       >
                         {s}{" "}
-                        {column === sort.column
-                          ? sort.direction === 1
-                            ? "↑"
-                            : "↓"
-                          : "↕"}
+                        {column === sort.column && (
+                          <PikaIcon
+                            icon={
+                              sort.direction === 1 ? ArrowUpIcon : ArrowDownIcon
+                            }
+                            size={14}
+                          />
+                        )}
                       </button>
                     </th>
                   ))}

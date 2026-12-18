@@ -584,3 +584,7 @@ tbody tr:hover {
     min-height: 18px;
   }
 }
+button svg:not(.spark) {
+  display: inline-block;
+  vertical-align: middle;
+}
