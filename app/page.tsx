@@ -3,6 +3,7 @@ import { Activity, CalendarDays, Layers, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Report } from "@/lib/clean-usage";
 import { metrics, worsening } from "@/lib/metrics";
+import { Sparkline } from "./sparkline";
 
 const labels = ["Error rate", "Highest p95", "Daily spend"];
 function format(value: number | null, i: number) {
@@ -20,6 +21,7 @@ export default function Page() {
   const [end, setEnd] = useState("");
   const [range, setRange] = useState(30);
   const [sort, setSort] = useState({ column: -1, direction: 1 });
+  const [hover, setHover] = useState<string>();
   const [metric, setMetric] = useState(0);
   useEffect(() => {
     fetch("/api/usage")
@@ -49,6 +51,8 @@ export default function Page() {
   const today = days[days.length - 1];
   const previous = days.slice(-8, -1);
   const history = days.slice(-range);
+  const active = history.findIndex((day) => day.date === hover);
+  const preview = history[active];
   const peak = Math.max(
     ...history.flatMap((d) => d.stats[metric].value ?? []),
     0.01,
@@ -162,14 +166,28 @@ export default function Page() {
                     · {table.find((r) => r.p95_ms === value)?.service}
                   </small>
                 )}
-                <b>{format(value, i)}</b>
+                <div className="reading">
+                  <b>{format(value, i)}</b>
+                  <Sparkline
+                    active={preview ? active : undefined}
+                    values={history.map((d) =>
+                      d.stats[i].count === d.records.length
+                        ? d.stats[i].value
+                        : null,
+                    )}
+                  />
+                </div>
                 {count !== table.length ? (
                   <small>
                     Partial · {count}/{table.length} services
                   </small>
                 ) : baseline.length === 7 && value !== null && avg > 0 ? (
                   <small>
-                    <strong>
+                    <strong
+                      className={
+                        i === 2 ? "neutral" : value > avg ? "up" : "down"
+                      }
+                    >
                       {value >= avg ? "+" : ""}
                       {((value / avg - 1) * 100).toFixed(1)}%
                     </strong>{" "}
@@ -185,6 +203,10 @@ export default function Page() {
         <section>
           <div className="toolbar">
             <h2>{labels[metric]} trend</h2>
+            <output>
+              {preview &&
+                `Oct ${preview.date.slice(8)} · ${format(preview.stats[metric].value, metric)} · ${preview.stats[metric].count}/${preview.records.length} services`}
+            </output>
             {[7, 14, 30].map((n) => (
               <button
                 key={n}
@@ -217,7 +239,10 @@ export default function Page() {
                 <button
                   type="button"
                   key={date}
-                  title={description}
+                  onMouseEnter={() => setHover(date)}
+                  onMouseLeave={() => setHover(undefined)}
+                  onFocus={() => setHover(date)}
+                  onBlur={() => setHover(undefined)}
                   aria-label={description}
                   onClick={() => setEnd(date)}
                 >
@@ -293,11 +318,17 @@ export default function Page() {
                       </button>
                     </th>
                   ))}
+                  <th>
+                    {["Error", "p95", "Spend"][metric]} · {history.length}d
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {table.map((r) => (
-                  <tr key={r.service}>
+                  <tr
+                    key={r.service}
+                    className={r.alert ? "rising" : undefined}
+                  >
                     <td>
                       <button type="button" onClick={() => select(r.service)}>
                         {r.service}
@@ -310,6 +341,15 @@ export default function Page() {
                     <td>{format(r.rate, 0)}</td>
                     <td>{format(r.p95_ms, 1)}</td>
                     <td>{format(r.cost_usd, 2)}</td>
+                    <td>
+                      <Sparkline
+                        active={preview ? active : undefined}
+                        values={rows
+                          .filter((row) => row.service === r.service)
+                          .slice(-range)
+                          .map((row) => metrics([row])[metric].value)}
+                      />
+                    </td>
                   </tr>
                 ))}
               </tbody>

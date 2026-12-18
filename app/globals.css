@@ -521,3 +521,66 @@ details p {
     font-size: 12px;
   }
 }
+
+.reading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.spark {
+  display: inline-block;
+  vertical-align: middle;
+  width: 100px;
+  overflow: visible;
+  color: #0c887d;
+}
+.reading .spark {
+  width: 32%;
+}
+td .spark {
+  height: 24px;
+}
+.rising {
+  background: #fffaf3;
+}
+.rising .spark {
+  color: #cb590f;
+}
+.cards strong {
+  padding: 3px 6px;
+  border-radius: 5px;
+  margin-right: 3px;
+}
+.up {
+  color: #a23c10;
+  background: #fff0e3;
+}
+.down {
+  color: #006c54;
+  background: #dff7ef;
+}
+.neutral {
+  background: #edf1f7;
+}
+output {
+  color: #006c63;
+  font-size: 13px;
+  font-weight: 600;
+}
+.plot button:is(:hover, :focus-visible) {
+  background: #e7f6f4;
+}
+.plot button:focus-visible i {
+  background-color: #00756c;
+}
+tbody tr:hover {
+  background: #f1f8f7;
+}
+@media (max-width: 750px) {
+  output {
+    order: 3;
+    width: 100%;
+    min-height: 18px;
+  }
+}

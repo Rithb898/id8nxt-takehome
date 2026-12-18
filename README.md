@@ -15,3 +15,5 @@ GET /api/usage reads the original server-side JSON and returns rows and issues. 
 - Normalize service casing. On Oct 19 keep the lowercase payments-api record and exclude conflicting Payments-API. Its traffic resembles web-gateway, but attribution is uncertain. Leave web-gateway missing.
 - Keep missing p95 for media-resize on Oct 5 and auth-api on Oct 15. Treat search's negative Oct 9 cost as unknown because no credit convention is documented. Preserve other fields.
 - Nulls display as dashes. Partial metrics show coverage and striped bars. Incomplete comparisons are withheld.
+
+Trend previews adapt devl’s [Dashboard Header](https://devl.dev/blocks/dashboard-header), [Sparkline Table](https://devl.dev/components/sparkline-table) and [Status Console](https://devl.dev/screens/status-console). Hover or focus a daily bar to inspect coverage. Each sparkline scales independently and leaves gaps for missing or incomplete readings.
