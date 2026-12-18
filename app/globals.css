@@ -607,8 +607,8 @@ button svg:not(.spark) {
   z-index: 20;
 }
 .filter-menu {
-  width: max(190px, var(--anchor-width));
-  max-height: min(320px, var(--available-height));
+  width: min(240px, 92vw);
+  max-height: min(460px, var(--available-height));
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 5px;
@@ -628,12 +628,13 @@ button svg:not(.spark) {
   padding: 10px;
   user-select: none;
 }
-.filter-option[data-selected] {
+.filter-option[aria-pressed="true"] {
   color: #006b62;
   background: #e8f7f4;
   font-weight: 600;
 }
-.filter-option[data-highlighted] {
+.filter-option:hover,
+.filter-option:focus-visible {
   background: #edf1f6;
   outline: none;
 }
@@ -644,5 +645,37 @@ button svg:not(.spark) {
     padding: 9px 6px;
     gap: 3px;
     white-space: nowrap;
+  }
+}
+.filter-menu input,
+.filter-option {
+  width: 100%;
+}
+.filter-menu input {
+  display: block;
+  border: 1px solid #dfe4ea;
+  border-radius: 7px;
+  padding: 9px;
+  margin: 4px 0 8px;
+  background: white;
+}
+.filter-menu input:focus {
+  outline: 2px solid #078478;
+}
+.filter-menu p,
+.dates {
+  padding: 14px;
+}
+.dates button {
+  width: 100%;
+  background: #006b62;
+  color: white;
+  padding: 9px;
+  border-radius: 7px;
+  margin-top: 5px;
+}
+@media (max-width: 370px) {
+  .filter-trigger {
+    flex-basis: 100%;
   }
 }

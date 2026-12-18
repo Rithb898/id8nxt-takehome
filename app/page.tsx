@@ -5,17 +5,15 @@ import {
   ArrowDownIcon,
   ArrowRightIcon,
   ArrowUpIcon,
-  CalendarIcon,
   ClockIcon,
   CurrencySignDollarIcon,
-  LayerThreeIcon,
   ServerIcon,
 } from "@pikaicons/core-free";
 import { PikaIcon } from "@pikaicons/react";
 import { useEffect, useState } from "react";
 import type { Report } from "@/lib/clean-usage";
 import { metrics, worsening } from "@/lib/metrics";
-import { Dropdown } from "./dropdown";
+import { DatePicker, ServicePicker } from "./dropdown";
 import { Sparkline } from "./sparkline";
 
 const labels = ["Error rate", "Highest p95", "Daily spend"];
@@ -32,7 +30,7 @@ export default function Page() {
   const [failed, setFailed] = useState(false);
   const [service, select] = useState("");
   const [end, setEnd] = useState("");
-  const [range, setRange] = useState(30);
+  const [range, setRange] = useState<number | string>(30);
   const [sort, setSort] = useState({ column: -1, direction: 1 });
   const [hover, setHover] = useState<string>();
   const [metric, setMetric] = useState(0);
@@ -63,7 +61,10 @@ export default function Page() {
   });
   const today = days[days.length - 1];
   const previous = days.slice(-8, -1);
-  const history = days.slice(-range);
+  const history =
+    typeof range === "number"
+      ? days.slice(-range)
+      : days.filter((day) => day.date >= range);
   const active = history.findIndex((day) => day.date === hover);
   const preview = history[active];
   const peak = Math.max(
@@ -111,31 +112,21 @@ export default function Page() {
       <main>
         <div className="toolbar">
           <h1>Service overview</h1>
-          <Dropdown
-            label="Service"
+          <ServicePicker
+            services={services}
             value={service}
             onChange={select}
-            items={["", ...services].map((value) => ({
-              value,
-              label: value || "All services",
-            }))}
-          >
-            <PikaIcon icon={LayerThreeIcon} size={16} />
-          </Dropdown>
-          <Dropdown
-            label="Report date"
-            value={today.date}
-            onChange={setEnd}
-            items={daysFor(report).map((value) => ({
-              value,
-              label: new Date(value).toLocaleDateString("en-US", {
-                dateStyle: "medium",
-                timeZone: "UTC",
-              }),
-            }))}
-          >
-            <PikaIcon icon={CalendarIcon} size={16} />
-          </Dropdown>
+          />
+          <DatePicker
+            start={history[0].date}
+            end={today.date}
+            min={days[0].date}
+            max={report.rows[report.rows.length - 1].date}
+            onApply={(start, end) => {
+              setRange(start);
+              setEnd(end);
+            }}
+          />
         </div>
         {worst && (
           <aside>
@@ -361,7 +352,7 @@ export default function Page() {
                         active={preview ? active : undefined}
                         values={rows
                           .filter((row) => row.service === r.service)
-                          .slice(-range)
+                          .slice(-history.length)
                           .map((row) => metrics([row])[metric].value)}
                       />
                     </td>
@@ -382,7 +373,4 @@ export default function Page() {
       </main>
     </>
   );
-}
-function daysFor(report: Report) {
-  return [...new Set(report.rows.map((r) => r.date))].reverse();
 }
